@@ -44,6 +44,25 @@ This repo includes a GitHub Actions workflow (`.github/workflows/deploy-pages.ym
 
 `.github/workflows/ci.yml` runs on every push/PR: it validates the HTML/JS structure and does a smoke test by serving the file and requesting it over HTTP, to catch obvious breakage before merge.
 
+## Android APK releases
+
+The Android app isn't a separate codebase — it's the same `index.html`/`manifest.json` wrapped as an installable package via [PWABuilder](https://www.pwabuilder.com/) (point it at the live GitHub Pages URL). Generated APKs are attached to **GitHub Releases** in this repo, not stored as a separate project, so the app and its packaged builds never drift apart.
+
+To publish a new APK build:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Pushing a `v*` tag triggers `.github/workflows/release.yml`, which opens a **draft** release with auto-generated notes. Then:
+
+1. Build the APK on [pwabuilder.com](https://www.pwabuilder.com/) using the live site URL.
+2. Open the draft release under **Releases**, drag the `.apk` in as an asset.
+3. Publish the release.
+
+(Or via `gh` CLI: `gh release upload v1.0.0 ./app.apk`.)
+
 ## License
 
 No license specified yet — add one (e.g. MIT) if you plan to share or accept contributions.
