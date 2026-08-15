@@ -1,0 +1,42 @@
+name: CI - Build & Run Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate HTML/JS structure
+        run: |
+          python3 - << 'EOF'
+          content = open('index.html', encoding='utf-8').read()
+          assert content.count('{') == content.count('}'), 'Unbalanced curly braces'
+          assert content.count('(') == content.count(')'), 'Unbalanced parentheses'
+          assert '<script>' in content and '</script>' in content, 'Missing script block'
+          print('Structure check passed.')
+          EOF
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Serve app and smoke-test
+        run: |
+          npx --yes serve -l 4173 . &
+          for i in {1..10}; do
+            if curl -sf http://localhost:4173/index.html -o /dev/null; then
+              echo "App served successfully on attempt $i"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "App did not respond in time" >&2
+          exit 1
